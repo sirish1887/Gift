@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>3D Heart Animation</title>
+  <title>3D Heart with Dynamic Ripple Waves</title>
   <style>
     body {
       margin: 0;
@@ -19,11 +19,9 @@
 <body>
   <canvas id="bg"></canvas>
 
-  <!-- Three.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
   <script>
-    // === SETUP ===
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
     const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("bg"), antialias: true });
@@ -31,37 +29,24 @@
     document.body.appendChild(renderer.domElement);
 
     // === HEART PARTICLES ===
-    const particles = 4000;
-    const geometry = new THREE.BufferGeometry();
-    const positions = [];
-
-    for (let i = 0; i < particles; i++) {
+    const heartParticles = 4000;
+    const heartGeometry = new THREE.BufferGeometry();
+    const heartPositions = [];
+    for (let i = 0; i < heartParticles; i++) {
       let t = Math.PI * 2 * Math.random();
       let x = 16 * Math.pow(Math.sin(t), 3);
       let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
       let z = (Math.random() - 0.5) * 2;
-      positions.push(x * 0.4, y * 0.4, z);
+      heartPositions.push(x * 0.4, y * 0.4, z);
     }
-
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-
-    const material = new THREE.PointsMaterial({
-      color: 0xff4da6,
-      size: 0.08,
-      transparent: true,
-      opacity: 0.9
-    });
-
-    const heart = new THREE.Points(geometry, material);
+    heartGeometry.setAttribute("position", new THREE.Float32BufferAttribute(heartPositions, 3));
+    const heartMaterial = new THREE.PointsMaterial({ color: 0xff4da6, size: 0.08, transparent: true, opacity: 0.9 });
+    const heart = new THREE.Points(heartGeometry, heartMaterial);
     scene.add(heart);
 
     // === GLOW AURA ===
     const glowGeometry = new THREE.SphereGeometry(9, 64, 64);
-    const glowMaterial = new THREE.MeshBasicMaterial({
-      color: 0xff1aff,
-      transparent: true,
-      opacity: 0.15
-    });
+    const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xff1aff, transparent: true, opacity: 0.15 });
     const glow = new THREE.Mesh(glowGeometry, glowMaterial);
     scene.add(glow);
 
@@ -69,59 +54,106 @@
     const starGeometry = new THREE.BufferGeometry();
     const starPositions = [];
     for (let i = 0; i < 2000; i++) {
-      let x = (Math.random() - 0.5) * 200;
-      let y = (Math.random() - 0.5) * 200;
-      let z = (Math.random() - 0.5) * 200;
-      starPositions.push(x, y, z);
+      starPositions.push((Math.random() - 0.5) * 200);
+      starPositions.push((Math.random() - 0.5) * 200);
+      starPositions.push((Math.random() - 0.5) * 200);
     }
     starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-    const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 });
-    const stars = new THREE.Points(starGeometry, starMaterial);
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 }));
     scene.add(stars);
+
+    // === SPARKLE TRAILS ===
+    const trailGeometry = new THREE.BufferGeometry();
+    const trailPositions = [];
+    for (let i = 0; i < 500; i++) {
+      trailPositions.push((Math.random() - 0.5) * 10);
+      trailPositions.push((Math.random() - 0.5) * 10);
+      trailPositions.push((Math.random() - 0.5) * 10);
+    }
+    trailGeometry.setAttribute("position", new THREE.Float32BufferAttribute(trailPositions, 3));
+    const trailMaterial = new THREE.PointsMaterial({ color: 0xff99cc, size: 0.05, transparent: true, opacity: 0.7 });
+    const trails = new THREE.Points(trailGeometry, trailMaterial);
+    scene.add(trails);
+
+    // === FLOATING LIGHT ORBS ===
+    const orbGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+    const orbMaterial = new THREE.MeshBasicMaterial({ color: 0xff66cc, transparent: true, opacity: 0.6 });
+    const orbs = [];
+    for (let i = 0; i < 15; i++) {
+      const orb = new THREE.Mesh(orbGeometry, orbMaterial);
+      orb.position.set((Math.random()-0.5)*20, (Math.random()-0.5)*20, (Math.random()-0.5)*20);
+      scene.add(orb);
+      orbs.push(orb);
+    }
+
+    // === DYNAMIC RIPPLE WAVES ===
+    const rippleWaves = [];
+    const rippleGeometry = new THREE.RingGeometry(9.5, 10, 64);
+    const rippleMaterialBase = new THREE.MeshBasicMaterial({ color: 0xff4da6, side: THREE.DoubleSide, transparent: true, opacity: 0.2 });
+
+    function createRipple() {
+      const rippleMat = rippleMaterialBase.clone();
+      const rippleMesh = new THREE.Mesh(rippleGeometry, rippleMat);
+      rippleMesh.rotation.x = Math.PI/2;
+      rippleMesh.userData = { scale: 1, speed: 1 + Math.random() * 0.5 };
+      scene.add(rippleMesh);
+      rippleWaves.push(rippleMesh);
+    }
+
+    // Create initial ripples
+    for(let i = 0; i < 3; i++) createRipple();
 
     camera.position.z = 40;
 
-    // === PARTICLE BURST EFFECT ===
-    const burstGeometry = new THREE.BufferGeometry();
-    const burstPositions = new Float32Array(300 * 3);
-    for (let i = 0; i < 300; i++) {
-      burstPositions[i*3] = (Math.random() - 0.5) * 5;
-      burstPositions[i*3+1] = (Math.random() - 0.5) * 5;
-      burstPositions[i*3+2] = (Math.random() - 0.5) * 5;
-    }
-    burstGeometry.setAttribute("position", new THREE.BufferAttribute(burstPositions, 3));
-    const burstMaterial = new THREE.PointsMaterial({ color: 0xff66cc, size: 0.1, transparent: true, opacity: 0.8 });
-    const burst = new THREE.Points(burstGeometry, burstMaterial);
-    scene.add(burst);
-
-    // === ANIMATION ===
-    let clock = new THREE.Clock();
-
+    const clock = new THREE.Clock();
     function render() {
       requestAnimationFrame(render);
+      const t = clock.getElapsedTime();
 
-      let t = clock.getElapsedTime();
-
-      // Heart rotates
+      // Heart rotation & pulse
       heart.rotation.y += 0.001;
       heart.rotation.x += 0.0005;
-
-      // Heart beats (pulsing scale)
-      let scale = 1 + Math.sin(t * 4) * 0.1;
+      const scale = 1 + Math.sin(t * 4) * 0.1;
       heart.scale.set(scale, scale, scale);
 
-      // Glow pulses with heartbeat
-      let glowScale = 1.5 + Math.sin(t * 4) * 0.2;
+      // Glow pulse
+      const glowScale = 1.5 + Math.sin(t * 4) * 0.2;
       glow.scale.set(glowScale, glowScale, glowScale);
 
       // Stars rotate slowly
       stars.rotation.y += 0.0005;
 
-      // Particle burst effect (expands/contracts like sparks)
-      burst.scale.set(1 + Math.sin(t * 4) * 0.3, 1 + Math.sin(t * 4) * 0.3, 1 + Math.sin(t * 4) * 0.3);
+      // Sparkle trails rotate
+      trails.rotation.y += 0.002;
+      trails.rotation.x += 0.001;
+
+      // Floating orbs move gently
+      orbs.forEach((orb, i) => {
+        orb.position.x += Math.sin(t + i) * 0.005;
+        orb.position.y += Math.cos(t + i) * 0.005;
+        orb.position.z += Math.sin(t*0.5 + i) * 0.005;
+      });
+
+      // Heart particle color gradient
+      const hue = (Math.sin(t*2) + 1)/2;
+      heartMaterial.color.setHSL(hue * 0.9, 1, 0.6);
+
+      // Update ripple waves
+      for(let i = rippleWaves.length-1; i >= 0; i--) {
+        const r = rippleWaves[i];
+        r.userData.scale += 0.02;
+        r.scale.set(r.userData.scale, r.userData.scale, 1);
+        r.material.opacity -= 0.005;
+        if(r.material.opacity <= 0){
+          scene.remove(r);
+          rippleWaves.splice(i, 1);
+          createRipple();
+        }
+      }
 
       renderer.render(scene, camera);
     }
+
     render();
 
     // === RESIZE HANDLER ===
@@ -133,13 +165,13 @@
 
     // === MOUSE MOVE CONTROL ===
     document.addEventListener("mousemove", (event) => {
-      let mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-      let mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+      const mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+      const mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
       heart.rotation.x = mouseY * 1.5;
       heart.rotation.y = mouseX * 1.5;
     });
 
-    // === SCROLL ZOOM EFFECT ===
+    // === SCROLL ZOOM ===
     document.addEventListener("wheel", (event) => {
       camera.position.z += event.deltaY * 0.01;
       camera.position.z = Math.max(10, Math.min(100, camera.position.z));
@@ -147,3 +179,4 @@
   </script>
 </body>
 </html>
+
