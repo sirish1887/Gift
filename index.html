@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>3D Heart Animation</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+    }
+
+    canvas {
+      position: absolute;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // === SETUP ===
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("bg"), antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // === HEART PARTICLES ===
+    const particles = 4000;
+    const geometry = new THREE.BufferGeometry();
+    const positions = [];
+
+    for (let i = 0; i < particles; i++) {
+      let t = Math.PI * 2 * Math.random();
+      let x = 16 * Math.pow(Math.sin(t), 3);
+      let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+      let z = (Math.random() - 0.5) * 2;
+      positions.push(x * 0.4, y * 0.4, z);
+    }
+
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+
+    const material = new THREE.PointsMaterial({
+      color: 0xff4da6,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.9
+    });
+
+    const heart = new THREE.Points(geometry, material);
+    scene.add(heart);
+
+    // === GLOW AURA ===
+    const glowGeometry = new THREE.SphereGeometry(9, 64, 64);
+    const glowMaterial = new THREE.MeshBasicMaterial({
+      color: 0xff1aff,
+      transparent: true,
+      opacity: 0.15
+    });
+    const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+    scene.add(glow);
+
+    // === BACKGROUND STARS ===
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = [];
+    for (let i = 0; i < 2000; i++) {
+      let x = (Math.random() - 0.5) * 200;
+      let y = (Math.random() - 0.5) * 200;
+      let z = (Math.random() - 0.5) * 200;
+      starPositions.push(x, y, z);
+    }
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
+
+    camera.position.z = 40;
+
+    // === PARTICLE BURST EFFECT ===
+    const burstGeometry = new THREE.BufferGeometry();
+    const burstPositions = new Float32Array(300 * 3);
+    for (let i = 0; i < 300; i++) {
+      burstPositions[i*3] = (Math.random() - 0.5) * 5;
+      burstPositions[i*3+1] = (Math.random() - 0.5) * 5;
+      burstPositions[i*3+2] = (Math.random() - 0.5) * 5;
+    }
+    burstGeometry.setAttribute("position", new THREE.BufferAttribute(burstPositions, 3));
+    const burstMaterial = new THREE.PointsMaterial({ color: 0xff66cc, size: 0.1, transparent: true, opacity: 0.8 });
+    const burst = new THREE.Points(burstGeometry, burstMaterial);
+    scene.add(burst);
+
+    // === ANIMATION ===
+    let clock = new THREE.Clock();
+
+    function render() {
+      requestAnimationFrame(render);
+
+      let t = clock.getElapsedTime();
+
+      // Heart rotates
+      heart.rotation.y += 0.001;
+      heart.rotation.x += 0.0005;
+
+      // Heart beats (pulsing scale)
+      let scale = 1 + Math.sin(t * 4) * 0.1;
+      heart.scale.set(scale, scale, scale);
+
+      // Glow pulses with heartbeat
+      let glowScale = 1.5 + Math.sin(t * 4) * 0.2;
+      glow.scale.set(glowScale, glowScale, glowScale);
+
+      // Stars rotate slowly
+      stars.rotation.y += 0.0005;
+
+      // Particle burst effect (expands/contracts like sparks)
+      burst.scale.set(1 + Math.sin(t * 4) * 0.3, 1 + Math.sin(t * 4) * 0.3, 1 + Math.sin(t * 4) * 0.3);
+
+      renderer.render(scene, camera);
+    }
+    render();
+
+    // === RESIZE HANDLER ===
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // === MOUSE MOVE CONTROL ===
+    document.addEventListener("mousemove", (event) => {
+      let mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+      let mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+      heart.rotation.x = mouseY * 1.5;
+      heart.rotation.y = mouseX * 1.5;
+    });
+
+    // === SCROLL ZOOM EFFECT ===
+    document.addEventListener("wheel", (event) => {
+      camera.position.z += event.deltaY * 0.01;
+      camera.position.z = Math.max(10, Math.min(100, camera.position.z));
+    });
+  </script>
+</body>
+</html>
