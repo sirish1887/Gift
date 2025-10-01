@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>3D Heart with Dynamic Ripple Waves</title>
+  <title>3D Heart with Heartwind Vortex</title>
   <style>
     body {
       margin: 0;
       overflow: hidden;
       background: black;
     }
-
     canvas {
       position: absolute;
     }
@@ -62,20 +61,7 @@
     const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 }));
     scene.add(stars);
 
-    // === SPARKLE TRAILS ===
-    const trailGeometry = new THREE.BufferGeometry();
-    const trailPositions = [];
-    for (let i = 0; i < 500; i++) {
-      trailPositions.push((Math.random() - 0.5) * 10);
-      trailPositions.push((Math.random() - 0.5) * 10);
-      trailPositions.push((Math.random() - 0.5) * 10);
-    }
-    trailGeometry.setAttribute("position", new THREE.Float32BufferAttribute(trailPositions, 3));
-    const trailMaterial = new THREE.PointsMaterial({ color: 0xff99cc, size: 0.05, transparent: true, opacity: 0.7 });
-    const trails = new THREE.Points(trailGeometry, trailMaterial);
-    scene.add(trails);
-
-    // === FLOATING LIGHT ORBS ===
+    // === FLOATING ORBS ===
     const orbGeometry = new THREE.SphereGeometry(0.3, 16, 16);
     const orbMaterial = new THREE.MeshBasicMaterial({ color: 0xff66cc, transparent: true, opacity: 0.6 });
     const orbs = [];
@@ -86,7 +72,7 @@
       orbs.push(orb);
     }
 
-    // === DYNAMIC RIPPLE WAVES ===
+    // === RIPPLE WAVES WITH NEON TRAIL SPARKS ===
     const rippleWaves = [];
     const rippleGeometry = new THREE.RingGeometry(9.5, 10, 64);
     const rippleMaterialBase = new THREE.MeshBasicMaterial({ color: 0xff4da6, side: THREE.DoubleSide, transparent: true, opacity: 0.2 });
@@ -95,76 +81,146 @@
       const rippleMat = rippleMaterialBase.clone();
       const rippleMesh = new THREE.Mesh(rippleGeometry, rippleMat);
       rippleMesh.rotation.x = Math.PI/2;
-      rippleMesh.userData = { scale: 1, speed: 1 + Math.random() * 0.5 };
+      rippleMesh.userData = { scale: 1, sparks: [] };
+
+      // Sparks
+      const sparkGeometry = new THREE.BufferGeometry();
+      const sparkPositions = [];
+      const sparkVelocities = [];
+      for (let i = 0; i < 50; i++) {
+        const angle = Math.random() * 2 * Math.PI;
+        const radius = 9.75 + (Math.random() - 0.5) * 0.25;
+        sparkPositions.push(radius * Math.cos(angle), (Math.random()-0.5)*0.2, radius * Math.sin(angle));
+        sparkVelocities.push(Math.random()*0.05, Math.random()*0.05, Math.random()*0.05);
+      }
+      sparkGeometry.setAttribute("position", new THREE.Float32BufferAttribute(sparkPositions, 3));
+      sparkGeometry.setAttribute("velocity", new THREE.Float32BufferAttribute(sparkVelocities, 3));
+
+      const sparkMaterial = new THREE.PointsMaterial({ color: 0xff4da6, size: 0.08, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending });
+      const sparks = new THREE.Points(sparkGeometry, sparkMaterial);
+      scene.add(sparks);
+      rippleMesh.userData.sparks.push(sparks);
+
       scene.add(rippleMesh);
       rippleWaves.push(rippleMesh);
     }
 
-    // Create initial ripples
     for(let i = 0; i < 3; i++) createRipple();
 
-    camera.position.z = 40;
+    // === HEARTWIND VORTEX PARTICLES ===
+    const vortexParticles = 600;
+    const vortexGeometry = new THREE.BufferGeometry();
+    const vortexPositions = [];
+    const vortexAngles = [];
+    const vortexHeights = [];
+    for(let i=0;i<vortexParticles;i++){
+      const radius = 6 + Math.random()*5;
+      const angle = Math.random() * Math.PI*2;
+      const height = (Math.random()-0.5)*6;
+      vortexPositions.push(radius*Math.cos(angle), height, radius*Math.sin(angle));
+      vortexAngles.push(angle);
+      vortexHeights.push(height);
+    }
+    vortexGeometry.setAttribute("position", new THREE.Float32BufferAttribute(vortexPositions, 3));
+    const vortexMaterial = new THREE.PointsMaterial({ color: 0xff99cc, size: 0.05, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending });
+    const vortex = new THREE.Points(vortexGeometry, vortexMaterial);
+    scene.add(vortex);
 
+    camera.position.z = 40;
     const clock = new THREE.Clock();
+
     function render() {
       requestAnimationFrame(render);
       const t = clock.getElapsedTime();
+      const pulse = Math.sin(t * 4);
 
       // Heart rotation & pulse
       heart.rotation.y += 0.001;
       heart.rotation.x += 0.0005;
-      const scale = 1 + Math.sin(t * 4) * 0.1;
+      const scale = 1 + pulse * 0.1;
       heart.scale.set(scale, scale, scale);
 
       // Glow pulse
-      const glowScale = 1.5 + Math.sin(t * 4) * 0.2;
+      const glowScale = 1.5 + pulse * 0.2;
       glow.scale.set(glowScale, glowScale, glowScale);
 
-      // Stars rotate slowly
+      // Stars rotate
       stars.rotation.y += 0.0005;
 
-      // Sparkle trails rotate
-      trails.rotation.y += 0.002;
-      trails.rotation.x += 0.001;
-
-      // Floating orbs move gently
-      orbs.forEach((orb, i) => {
+      // Orbs float
+      orbs.forEach((orb,i)=>{
         orb.position.x += Math.sin(t + i) * 0.005;
         orb.position.y += Math.cos(t + i) * 0.005;
         orb.position.z += Math.sin(t*0.5 + i) * 0.005;
       });
 
-      // Heart particle color gradient
-      const hue = (Math.sin(t*2) + 1)/2;
-      heartMaterial.color.setHSL(hue * 0.9, 1, 0.6);
+      // Heart gradient
+      const hue = (Math.sin(t*2)+1)/2;
+      heartMaterial.color.setHSL(hue*0.9,1,0.6);
 
-      // Update ripple waves
-      for(let i = rippleWaves.length-1; i >= 0; i--) {
+      // Update ripple sparks
+      for(let i = rippleWaves.length-1; i >= 0; i--){
         const r = rippleWaves[i];
-        r.userData.scale += 0.02;
+        r.userData.scale += 0.02 + pulse*0.02;
         r.scale.set(r.userData.scale, r.userData.scale, 1);
         r.material.opacity -= 0.005;
-        if(r.material.opacity <= 0){
+
+        r.userData.sparks.forEach(spark=>{
+          spark.scale.set(r.userData.scale,r.userData.scale,1);
+          spark.material.opacity -= 0.005;
+
+          const pos = spark.geometry.attributes.position.array;
+          const vel = spark.geometry.attributes.velocity.array;
+          for(let j=0;j<pos.length;j+=3){
+            pos[j]+=vel[j]*pulse;
+            pos[j+1]+=vel[j+1]*pulse;
+            pos[j+2]+=vel[j+2]*pulse;
+          }
+          spark.geometry.attributes.position.needsUpdate = true;
+
+          // Neon color pulse
+          const colorPulse = (pulse+1)/2;
+          const h = 0.9 - colorPulse*0.4;
+          spark.material.color.setHSL(h,1,0.7);
+        });
+
+        if(r.material.opacity <=0){
           scene.remove(r);
-          rippleWaves.splice(i, 1);
+          rippleWaves.splice(i,1);
           createRipple();
         }
       }
+
+      // === HEARTWIND VORTEX UPDATE ===
+      const vortexPos = vortex.geometry.attributes.position.array;
+      for(let i=0;i<vortexParticles;i++){
+        const idx = i*3;
+        const angleSpeed = 0.01 + pulse*0.01;
+        const radius = Math.sqrt(vortexPos[idx]*vortexPos[idx] + vortexPos[idx+2]*vortexPos[idx+2]);
+        const angle = Math.atan2(vortexPos[idx+2], vortexPos[idx]) + angleSpeed;
+        const heightSpeed = 0.005 + pulse*0.01;
+        let y = vortexPos[idx+1] + heightSpeed;
+        if(y>5) y=-5; // loop vertically
+        vortexPos[idx] = radius * Math.cos(angle);
+        vortexPos[idx+2] = radius * Math.sin(angle);
+        vortexPos[idx+1] = y;
+      }
+      vortex.geometry.attributes.position.needsUpdate = true;
 
       renderer.render(scene, camera);
     }
 
     render();
 
-    // === RESIZE HANDLER ===
-    window.addEventListener("resize", () => {
+    // === RESIZE ===
+    window.addEventListener("resize",()=>{
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // === MOUSE MOVE CONTROL ===
-    document.addEventListener("mousemove", (event) => {
+    // === MOUSE ===
+    document.addEventListener("mousemove",(event)=>{
       const mouseX = (event.clientX / window.innerWidth) * 2 - 1;
       const mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
       heart.rotation.x = mouseY * 1.5;
@@ -172,7 +228,7 @@
     });
 
     // === SCROLL ZOOM ===
-    document.addEventListener("wheel", (event) => {
+    document.addEventListener("wheel",(event)=>{
       camera.position.z += event.deltaY * 0.01;
       camera.position.z = Math.max(10, Math.min(100, camera.position.z));
     });
